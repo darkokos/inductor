@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+	"crates/inductor-cli",
+	"crates/inductor-compiler",
+	"crates/inductor-syntax",
+	"crates/inductor-semantics",
+	"crates/inductor-bytecode",
+	"crates/inductor-vm",
+	"crates/inductor-common",
+]

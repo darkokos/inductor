@@ -1,0 +1,7 @@
+[package]
+name = "inductor-vm"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+inductor-bytecode = { version = "0.1.0", path = "../inductor-bytecode" }
