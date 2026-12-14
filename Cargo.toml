@@ -9,3 +9,6 @@ members = [
 	"crates/inductor-vm",
 	"crates/inductor-common",
 ]
+
+[workspace.lints.cargo]
+unused_dependencies = "allow"

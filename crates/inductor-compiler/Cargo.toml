@@ -7,3 +7,6 @@ edition = "2021"
 inductor-bytecode = { version = "0.1.0", path = "../inductor-bytecode" }
 inductor-semantics = { version = "0.1.0", path = "../inductor-semantics" }
 inductor-syntax = { version = "0.1.0", path = "../inductor-syntax" }
+
+[lints]
+workspace = true

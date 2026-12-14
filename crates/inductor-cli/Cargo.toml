@@ -11,3 +11,6 @@ inductor-vm = { version = "0.1.0", path = "../inductor-vm" }
 [[bin]]
 name = "inductor"
 path = "src/main.rs"
+
+[lints]
+workspace = true

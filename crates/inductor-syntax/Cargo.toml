@@ -9,3 +9,6 @@ rustemo = "=0.9.1"
 
 [build-dependencies]
 rustemo-compiler = "=0.9.1"
+
+[lints]
+workspace = true

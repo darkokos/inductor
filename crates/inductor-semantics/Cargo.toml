@@ -6,3 +6,6 @@ edition = "2021"
 [dependencies]
 inductor-common = { version = "0.1.0", path = "../inductor-common" }
 inductor-syntax = { version = "0.1.0", path = "../inductor-syntax" }
+
+[lints]
+workspace = true
