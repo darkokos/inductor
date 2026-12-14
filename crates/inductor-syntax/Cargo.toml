@@ -5,3 +5,7 @@ edition = "2021"
 
 [dependencies]
 inductor-common = { version = "0.1.0", path = "../inductor-common" }
+rustemo = "=0.9.1"
+
+[build-dependencies]
+rustemo-compiler = "=0.9.1"

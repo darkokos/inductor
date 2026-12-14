@@ -1,0 +1,5 @@
+Program: Numeric;
+
+terminals
+
+Numeric: /\d+/;
