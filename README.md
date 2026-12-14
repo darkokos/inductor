@@ -38,7 +38,7 @@ Izlaz svake komponente je ujedno i ulaz za sledeću komponentu.
 
 #### Lexer i parser
 
-Lexer će biti implementiran ručno, a parser će biti generisan korišćenjem Rust crate-a [Rustemo](https://github.com/igordejanovic/rustemo).
+I leksička i sintaktička analiza biće realizovane korišćenjem Rust crate-a [Rustemo](https://github.com/igordejanovic/rustemo). Terminali i pravila za razmake i komentare definišu se u gramatici, a parser se generiše iz iste gramatike.
 
 #### Sistem tipova
 
