@@ -5,7 +5,7 @@
 - An identifier is a sequence of characters matching the regex `[A-Za-z_][A-Za-z0-9_]*`.
 - The token `_` is always the wildcard token. It is never an identifier by itself, even though it matches the identifier pattern. Longer names such as `_x` or `__` are identifiers.
 - The full keyword list in Inductor is: `fn`, `if`, `then`, `else`, `match`, `with`, `true`, `false`, `Int`, `Bool`, `Unit`. A keyword takes precedence over the identifier pattern. This ensures that a keyword is never parsed as an identifier.
-- Integer literals are one or more ASCII digits with no sign or separators. Leading zeroes are allowed. A `-` before the digits is not part of the integer literal, but the unary minus operator being applied to it. The literal must be in the range `0..=(2^63 - 1)`, otherwise, a lexical error will be reported. The consequence is that the minimal value for an `i64` cannot be written, because it is the unary operator `-` followed by `2^63`.
+- Integer literals are one or more ASCII digits with no sign or separators. Leading zeroes are allowed. A `-` before the digits is not part of the integer literal, but the unary minus operator being applied to it. The literal must be in the range `0..=(2^63 - 1)`, otherwise, a lexical error will be reported. The consequence is that the smallest `Int` value cannot be written, because it requires the literal `2^63`, which is out of range.
 - The boolean literals are `true` and `false` and the unit literal is `()`.
 - Comments are layout and do not affect the program's meaning. They can be:
   - Line comments. They start with `//` and go until the end of line.
@@ -57,11 +57,11 @@ Ident and IntLit are the identifier and integer literal respectively, as defined
 
 ### Parsing notes
 
-- `if` and `match` are expressions at the lowest precedence, so they need parentheses when used as an operand or argument.
+- `if` and `match` are expressions at the lowest precedence. They are accepted directly as call arguments, branches, match arms and scrutinees, but need parentheses when used as the operand of a unary or binary operator (`1 + (if c then 1 else 2)`, not `1 + if c then 1 else 2`).
 - Unary `-` and `!` bind tighter than every binary operator, e.g. `-a * b` means `(-a) * b`.
 - Binary operators are left-associative: `a - b - c` means `(a - b) - c`. Precedence, tightest first: `*` `/`, then `+` `-`, then `<` `<=` `>` `>=`, then `==` `!=`, then `&&`, then `||`.
 - A call is written `f(a, b)`, no other way. `f x` is not a call.
-- `()` is the unit value and also the empty parameter list of a function type: `() -> Int` takes no arguments, `Unit -> Int` takes one `Unit` argument.
+- `()` is the unit value and also the empty parameter list of a function type: `() -> Int` takes no arguments, `(Unit) -> Int` takes one `Unit` argument.
 - Trailing commas are allowed in parameter lists, argument lists, type lists and match arms.
 - A match arm list must contain at least one arm. `{}` is a parse error.
 - Comparison chains parse left-associatively and are rejected by the type checker. `a < b < c` means `(a < b) < c`, and is rejected, because `<` requires both operands to be `Int`, and here one is `Bool` and the other `Int`.
@@ -71,9 +71,9 @@ Ident and IntLit are the identifier and integer literal respectively, as defined
 - `Int` is a signed 64-bit integer. Its values are the whole `i64` range.
 - `Bool` is exactly `true` or `false`.
 - `Unit` has exactly one value, `()`.
-- Function types are `(T1, ..., Tn) -> R`, with `n >= 0`. They are what a signature declares.
+- Function types are `(T1, ..., Tn) -> R`, with `n >= 0`. They describe a declaration's signature.
 - A function name may only appear as the callee of a call, like `f(1)`. Using a function as an operand or argument is a type error.
-- A function type may appear only as the type of a top-level declaration. Parameter types and return types are `Int`, `Bool`, or `Unit`.
+- Parameter types and return types are `Int`, `Bool`, or `Unit`. A function type is never valid there. The grammar accepts a function type wherever a `Type` is allowed, but using one as a parameter or return type is a type error, because functions are not values.
 - There are no other types, and no type inference. Every parameter and return type is written explicitly. Since types are not even inferred from expressions, binders get their type from the scrutinee, which is checking, not inference.
 - Literals are typed by their form: an integer literal is `Int`, `true`/`false` are `Bool`, `()` is `Unit`.
 
@@ -83,13 +83,16 @@ Ident and IntLit are the identifier and integer literal respectively, as defined
 - For operations `+`, `-`, `*` and `/` both operands are `Int`. The result is `Int`.
 - For the unary `-` the operand is `Int` and the result is `Int`.
 - For operations `&&`, `||` and `!` the operands are `Bool` and the result is `Bool`.
-- For operations `==`, or `!=` both operands are of the same type, either `Int`, or `Bool`, and the result is `Bool`.
+- For operations `==`, or `!=` both operands have the same type, either `Int`, or `Bool`, and the result is `Bool`.
 - For operations `<`, `<=`, `>`, `>=` both operands are `Int` and the result is `Bool`.
 - For an `if` expression the condition is `Bool`, the result of both branches has the same type `T`.
 - For a function call the callee names a top-level function. The argument count equals the parameter count. Each argument's type is the same as its parameter's type. The result has the declared return type.
 - For a match expression the scrutinee has a type `T`. Every pattern is compatible with `T`. Every binder is of type `T`. Every arm body's result is of type `U`.
 - For a function declaration the body's type is the same as the declared return type.
-- For names inside a function, parameters and pattern binders share one flat namespace. Duplicates are errors. A binder may not shadow a top-level function name.
+- Top-level function names are unique. A duplicate is an error.
+- Within a function, parameter names are distinct. Duplicate parameters are errors.
+- A binder is scoped to its arm and is not visible outside it. Different arms may reuse the same name.
+- A parameter or binder may not shadow a top-level function name, and a binder may not shadow a parameter of the same function.
 
 ## 5. Evaluation
 
@@ -135,17 +138,17 @@ Ident and IntLit are the identifier and integer literal respectively, as defined
 - Categories are: lexical, parse, name, type, match, bytecode, runtime. Each rejection in sections 1-7 falls into one of them.
 - Runtime errors are typed values returned by the VM, not panics. Division by zero, integer overflow, and call-depth exceeded are all values which the runtime returns to the caller, because they are triggered by expected errors that the user can make. They are not unexpected erroneous states. Corrupt or hand-built bytecode is handled by runtime error reports.
 - The message text is not part of the language contract. The code and the category are. Tests will assert those and the span, not the wording.
-- Diagnostics are written to stderr. stdout carries only the program's result.
+- Diagnostics are written to stderr.
 
 ## 9. Command-line usage
 
 - The interface consists of one command, `inductor`, with four subcommands: `check <file.ind>`, `build <file.ind> [-o <file.bind>]`, `run <file.ind | file.bind>`, `disasm <file.bind>`.
-- `check`: parse and type-check only. There is no output on success. Diagnostics are reported on failure.
-- `build`: compile to bytecode. The default output is the source stem with the `.bind` extension. It is written atomically (into a temporary file, then renamed).
-- `run`: for `.ind`, it is compiled in memory and executed; for `.bind`, decoded, validated, then executed. `main`'s result is printed to stdout. Runtime errors are printed to stderr. It accepts `--max-depth <n>`, setting the maximum depth of recursive calls. Exceeding the max depth is the runtime error defined in section 5.
-- `disasm`: decode and print the listing defined in the bytecode document.
-- `--help` and `--version` are supported.
+- `check`: parse and type-check only. There is no output to stdout on success. Diagnostics are reported on failure.
+- `build`: compile to bytecode. The default output is the source stem with the `.bind` extension. It is written atomically (into a temporary file, then renamed). There is no output to stdout on success.
+- `run`: for `.ind`, it is compiled in memory and executed; for `.bind`, decoded, validated, then executed. `main`'s result is printed to stdout. Runtime errors are printed to stderr. It accepts `--max-depth <n>` (default `n` is 1000, and `n >= 1`, otherwise a usage error is reported), setting the maximum depth of recursive calls. Exceeding the max depth is the runtime error defined in section 5. It also accepts `--trace`, which writes the instruction pointer, the current instruction and the top of the stack to stderr, leaving stdout unchanged.
+- `disasm`: print the listing defined in the bytecode document to stdout.
+- `--help` and `--version`: print the help and version text to stdout.
 - Exit codes are:
   - `0`: success
   - `1`: compile or runtime error
-  - `2`: command-line usage error (unknown command, missing file, or a bad flag)
+  - `2`: command-line usage error (unknown command, missing file, a bad flag, or an invalid `--max-depth` value)
